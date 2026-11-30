@@ -1,0 +1,15 @@
+:root { font-family: system-ui, sans-serif; color: #1a1a1a; background: #fafafa; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+video { width: 100%; background: #000; }
+nav { margin-bottom: 8px; }
+nav button { margin-right: 8px; padding: 6px 14px; }
+nav button[aria-pressed="true"] { font-weight: 700; }
+.badge { padding: 6px 10px; border-radius: 4px; background: #e3efe3; }
+.badge.training { background: #fff0c2; }
+.big { font-size: 3rem; font-weight: 700; margin: 8px 0 0; }
+.small { font-size: 0.9rem; color: #555; }
+.warn { color: #a40000; }
+table { border-collapse: collapse; }
+th, td { padding: 4px 12px; text-align: left; border-bottom: 1px solid #ddd; }
+tr.acting { font-weight: 700; }
+footer { margin-top: 24px; font-size: 0.8rem; color: #555; }
