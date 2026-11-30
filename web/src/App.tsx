@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { clock, forHalf, latestIndex, latestPerTeam, pct, type ShotEntry, type Team } from "./replay.ts";
+import Overlay from "./Overlay.tsx";
+import { clock, eventMs, forHalf, latestIndex, latestPerTeam, pct, type ShotEntry, type Team } from "./replay.ts";
+import { loadTracks, type Tracks } from "./tracks.ts";
 
 type Half = 1 | 2;
 // From data_prep: team A is the left side in the 1st half, and sides swap at half time.
@@ -23,18 +25,35 @@ export default function App() {
   const [half, setHalf] = useState<Half>(1);
   const [tMs, setTMs] = useState(0);
   const [videoError, setVideoError] = useState(false);
+  const [tracks, setTracks] = useState<Tracks | null>(null);
+  const [tracksError, setTracksError] = useState("");
   const video = useRef<HTMLVideoElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadShot().then(setEntries, (e: Error) => setLoadError(e.message));
   }, []);
+
+  useEffect(() => {
+    let live = true;
+    setTracks(null);
+    setTracksError("");
+    loadTracks(half).then(
+      (t) => live && setTracks(t),
+      (e: Error) => live && setTracksError(e.message),
+    );
+    return () => {
+      live = false;
+    };
+  }, [half]);
 
   const rows = useMemo(() => forHalf(entries, half), [entries, half]);
   const i = latestIndex(rows, tMs);
   const latest = i >= 0 ? rows[i] : null;
   const teams = latestPerTeam(rows, tMs);
   const training = rows.some((e) => e.in_sample);
-  const sync = () => setTMs(Math.round((video.current?.currentTime ?? 0) * 1000));
+  const sync = () => setTMs(eventMs(video.current?.currentTime ?? 0, half));
+  const scene = useMemo(() => ({ tracks, rows, half, training }), [tracks, rows, half, training]);
 
   function pick(h: Half) {
     setHalf(h);
@@ -52,9 +71,15 @@ export default function App() {
           </button>
         ))}
       </nav>
-      <video key={half} ref={video} src={`/half${half}.mp4`} controls preload="metadata"
-        onTimeUpdate={sync} onSeeked={sync} onError={() => setVideoError(true)} />
+      <div className="stage" ref={stage}>
+        {/* Native full screen would hide the overlay, so the button below enlarges the whole stage instead. */}
+        <video key={half} ref={video} src={`/half${half}.mp4`} controls controlsList="nofullscreen" preload="metadata"
+          onTimeUpdate={sync} onSeeked={sync} onError={() => setVideoError(true)} />
+        <Overlay video={video} scene={scene} />
+      </div>
+      <button onClick={() => stage.current?.requestFullscreen()}>Full screen</button>
       {videoError && <p className="warn">Cannot play web/public/half{half}.mp4. See web/README.md.</p>}
+      {tracksError && <p className="warn">No player overlay: cannot load web/public/tracks{half}.bin/.json ({tracksError}). See web/README.md.</p>}
       {loadError && <p className="warn">Cannot load web/public/shot.json: {loadError}. See web/README.md.</p>}
 
       <section>
