@@ -100,6 +100,14 @@ export function pct(p: number): string {
   return `${(p * 100).toFixed(1)}%`;
 }
 
+// There is no whistle in the event table. Keep the last forecast until
+// the second video ends, and ignore endings before the last annotation.
+export function finalResult(half: number, ended: boolean, tMs: number, lastEventMs: number | undefined, score: Record<Team, number>) {
+  if (half !== 2 || !ended || lastEventMs === undefined || tMs < lastEventMs) return null;
+  if (score.A === score.B) return "Draw";
+  return score.A > score.B ? "A wins" : "B wins";
+}
+
 export interface Goal {
   half: number;
   time_ms: number;

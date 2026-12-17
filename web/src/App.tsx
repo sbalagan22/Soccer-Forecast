@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Overlay from "./Overlay.tsx";
 import { clock, eventMs, forHalf, type Goal, latestIndex, latestPerTeam, pct, scoreAt, type ShotEntry, type Team, type WinEntry } from "./replay.ts";
 import { loadTracks, type Tracks } from "./tracks.ts";
-import { eventsFromCsv, nextAt, type NextEntry, type EventEntry } from "./replay.ts";
+import { eventsFromCsv, finalResult, nextAt, type NextEntry, type EventEntry } from "./replay.ts";
 
 type Half = 1 | 2;
 // From data_prep: team A is the left side in the 1st half, and sides swap at half time.
@@ -59,6 +59,7 @@ export default function App() {
   const [nextError, setNextError] = useState("");
   const [half, setHalf] = useState<Half>(1);
   const [tMs, setTMs] = useState(0);
+  const [ended, setEnded] = useState(false);
   const [videoError, setVideoError] = useState(false);
   const [tracks, setTracks] = useState<Tracks | null>(null);
   const [tracksError, setTracksError] = useState("");
@@ -103,12 +104,20 @@ export default function App() {
   const nextRows = useMemo(() => forHalf(next, half), [next, half]);
   const eventRows = useMemo(() => forHalf(events, half), [events, half]);
   const nextNow = nextAt(nextRows, eventRows, tMs);
-  const sync = () => setTMs(eventMs(video.current?.currentTime ?? 0, half));
+  const sync = () => {
+    setTMs(eventMs(video.current?.currentTime ?? 0, half));
+    setEnded(video.current?.ended ?? false);
+  };
+  const outcome = finalResult(half, ended, tMs, eventRows.at(-1)?.time_ms, score);
+  const result = outcome && (
+    <strong>Full time · A {score.A} – {score.B} B · {outcome} 100.0%</strong>
+  );
   const scene = useMemo(() => ({ tracks, rows, half, training, winRows, goals, nextRows, eventRows }), [tracks, rows, half, training, winRows, goals, nextRows, eventRows]);
 
   function pick(h: Half) {
     if (h === half) return;
     setHalf(h);
+    setEnded(false);
     setTMs(0);
     setVideoError(false);
   }
@@ -126,8 +135,12 @@ export default function App() {
       <div className="stage" ref={stage}>
         {/* Native full screen would hide the overlay, so the button below enlarges the whole stage instead. */}
         <video key={half} ref={video} src={`/half${half}.mp4`} controls controlsList="nofullscreen" preload="metadata"
-          onTimeUpdate={sync} onSeeked={sync} onError={() => setVideoError(true)} />
-        <Overlay video={video} scene={scene} />
+          onTimeUpdate={sync} onSeeked={sync} onEnded={sync} onPlay={sync} onError={() => setVideoError(true)} />
+        {result ? (
+          <div style={{ position: "absolute", top: "4%", left: "3%", background: "#060c14", color: "white", padding: "0.75em", pointerEvents: "none" }}>
+            {result}
+          </div>
+        ) : <Overlay video={video} scene={scene} />}
       </div>
       <button onClick={() => stage.current?.requestFullscreen()}>Full screen</button>
       {videoError && <p className="warn">Cannot play web/public/half{half}.mp4. See web/README.md.</p>}
@@ -136,6 +149,7 @@ export default function App() {
       {loadError && <p className="warn">Cannot load web/public/shot.json: {loadError}. See web/README.md.</p>}
       {nextError && <p className="warn">Cannot load web/public/next.json: {nextError}. See web/README.md.</p>}
 
+      {result ? <p role="status">{result}</p> : <>
       <section aria-label="Next move predictions" className="next-move">
         <h2>Next move</h2>
         {nextNow ? <>
@@ -200,6 +214,7 @@ export default function App() {
         )}
       </section>
 
+      </>}
       <footer>Video and event data: SoccerTrack v2, CC BY 4.0. Win: models/win. Next move: models/next. Shot: models/shot.</footer>
     </main>
   );

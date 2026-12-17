@@ -2,7 +2,18 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { clock, eventMs, forHalf, goalsFromCsv, latestIndex, latestPerTeam, scoreAt, type ShotEntry, type Team } from "./replay.ts";
-import { eventsFromCsv, nextAt, topNext, type NextEntry } from "./replay.ts";
+import { eventsFromCsv, finalResult, nextAt, topNext, type NextEntry } from "./replay.ts";
+
+test("only the completed second video can confirm the result", () => {
+  const score = { A: 3, B: 1 };
+  assert.equal(finalResult(1, true, 2000, 1800, score), null);
+  assert.equal(finalResult(2, true, 2000, undefined, score), null);
+  assert.equal(finalResult(2, true, 1799, 1800, score), null);
+  assert.equal(finalResult(2, true, 2000, 1800, score), "A wins");
+  assert.equal(finalResult(2, false, 1900, 1800, score), null);
+  assert.equal(finalResult(2, true, 1800, 1800, { A: 1, B: 2 }), "B wins");
+  assert.equal(finalResult(2, true, 1800, 1800, { A: 1, B: 1 }), "Draw");
+});
 
 function entry(event_id: number, half: number, time_ms: number, team: Team): ShotEntry {
   return { event_id, half, time_ms, team, in_sample: half === 1, p_shot: event_id / 100, p_goal_estimate: 0 };
