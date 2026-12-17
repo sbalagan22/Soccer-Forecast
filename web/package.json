@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "check": "tsc --noEmit",
-    "test": "node --test src/replay.test.ts"
+    "test": "node --test src/replay.test.ts src/tracks.test.ts"
   },
   "dependencies": {
     "react": "19.3.1",

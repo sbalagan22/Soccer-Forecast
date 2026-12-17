@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { clock, forHalf, latestIndex, latestPerTeam, type ShotEntry, type Team } from "./replay.ts";
+import { clock, eventMs, forHalf, latestIndex, latestPerTeam, type ShotEntry, type Team } from "./replay.ts";
 
 function entry(event_id: number, half: number, time_ms: number, team: Team): ShotEntry {
   return { event_id, half, time_ms, team, in_sample: half === 1, p_shot: event_id / 100, p_goal_estimate: 0 };
@@ -52,4 +52,11 @@ test("clock shows minutes and seconds into the half", () => {
   assert.equal(clock(0), "0:00");
   assert.equal(clock(61_999), "1:01");
   assert.equal(clock(2_699_400), "44:59");
+});
+
+test("eventMs removes each half's video start", () => {
+  assert.equal(eventMs(12.345, 1), 12345);
+  assert.equal(eventMs(1.0, 2), 0); // the 2nd half's first frame
+  assert.equal(eventMs(2316.76, 2), 2315760);
+  assert.equal(eventMs(0.4, 2), 0); // before the first frame
 });

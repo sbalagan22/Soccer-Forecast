@@ -37,6 +37,15 @@ export function latestPerTeam(entries: ShotEntry[], tMs: number): Record<Team, S
   return out;
 }
 
+// Video time of each half's first frame. Events and tracks count from that frame. The 2nd-half file's
+// video stream starts at 1.000 s (ffprobe start_time); Chrome shows its first frame from currentTime 1.0.
+export const VIDEO_START_S: Record<number, number> = { 1: 0, 2: 1.0 };
+
+// Event-clock milliseconds shown at a video time.
+export function eventMs(videoS: number, half: number): number {
+  return Math.max(0, Math.round((videoS - VIDEO_START_S[half]) * 1000));
+}
+
 export function clock(ms: number): string {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
